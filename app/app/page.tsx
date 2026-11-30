@@ -15,58 +15,14 @@ import {
   FileSpreadsheet,
   Plus,
   Search,
-  Settings2,
   Sparkles,
   Users,
   X,
 } from "lucide-react";
 import { EmptyState, FormActions, Modal, PeoplePicker } from "../../components/workspace-ui";
 import { AttendanceReport } from "../../components/attendance-report";
-import type { ApiStatus, Event, Instance, Tab, User } from "../../lib/types";
-
-const API = getApiBase(process.env.NEXT_PUBLIC_ATTEND_API_URL);
-
-function getApiBase(value: string | undefined) {
-  const configured = (value || "http://localhost:3000/api").trim();
-  const hasProtocol = /^[a-z][a-z\d+.-]*:\/\//i.test(configured);
-  const protocol = configured.startsWith("localhost") ? "http" : "https";
-  const url = new URL(hasProtocol ? configured : `${protocol}://${configured}`);
-  const pathname = url.pathname.replace(/\/+$/, "");
-
-  if (!pathname.endsWith("/api")) {
-    url.pathname = `${pathname}/api`;
-  }
-
-  return url.toString().replace(/\/$/, "");
-}
-
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options?.headers,
-    },
-  });
-
-  if (!response.ok) {
-    let message = `Request failed (${response.status})`;
-
-    try {
-      message = (await response.json()).message || message;
-    } catch {
-      // Keep the status message when the response body is not JSON.
-    }
-
-    throw new Error(message);
-  }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return response.json();
-}
+import { getToken, request } from "../../lib/api";
+import type { Account, ApiStatus, Event, Instance, Tab, User } from "../../lib/types";
 
 function dateLabel(date: string, options?: Intl.DateTimeFormatOptions) {
   const format = options || {
@@ -94,6 +50,7 @@ export default function Workspace() {
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [reportEvent, setReportEvent] = useState<Event | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
 
   const refresh = useCallback(async (): Promise<boolean> => {
     setError("");
@@ -123,7 +80,43 @@ export default function Workspace() {
   }, []);
 
   useEffect(() => {
-    void refresh();
+    let active = true;
+    if (!getToken()) {
+      const next = `${window.location.pathname}${window.location.search}`;
+      window.location.replace(`/auth?next=${encodeURIComponent(next || "/app")}`);
+      return;
+    }
+
+    void (async () => {
+      let user: Account;
+      try {
+        user = await request<Account>("/auth/me");
+      } catch {
+        localStorage.removeItem("attend_token");
+        window.location.replace(`/auth?next=${encodeURIComponent("/app")}`);
+        return;
+      }
+      if (!active) return;
+
+      setAccount(user);
+      await refresh();
+      const params = new URLSearchParams(window.location.search);
+      const eventId = params.get("joinEvent");
+      const instanceId = params.get("instance");
+      if (eventId && instanceId) {
+        try {
+          await request(`/events/${eventId}/join/${instanceId}`, { method: "POST" });
+          window.history.replaceState({}, "", "/app");
+          setNotice("You’re registered for the event");
+        } catch (joinError) {
+          setError(joinError instanceof Error ? joinError.message : "Could not register for the event");
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
   }, [refresh]);
 
   const allInstances = useMemo(
@@ -216,6 +209,7 @@ export default function Workspace() {
     const formData = new FormData(event.currentTarget);
     const name = String(formData.get("name") || "").trim();
     const details = String(formData.get("details") || "").trim();
+    const visibility = String(formData.get("visibility") || "private");
 
     if (!name) return;
 
@@ -223,7 +217,7 @@ export default function Workspace() {
       () =>
         request("/events", {
           method: "POST",
-          body: JSON.stringify({ name, details }),
+          body: JSON.stringify({ name, details, visibility }),
         }),
       `${name} is on the calendar`,
     );
@@ -257,11 +251,24 @@ export default function Workspace() {
         tab={tab}
         userCount={users.length}
         eventCount={events.length}
+        accountName={account?.name || "Your workspace"}
         onChangeTab={setTab}
+        onSignOut={() => {
+          localStorage.removeItem("attend_token");
+          window.location.replace("/auth");
+        }}
       />
 
       <main className="work-main">
-        <WorkspaceHeader tab={tab} apiStatus={apiStatus} />
+        <WorkspaceHeader
+          tab={tab}
+          apiStatus={apiStatus}
+          accountName={account?.name || "Account"}
+          onSignOut={() => {
+            localStorage.removeItem("attend_token");
+            window.location.replace("/auth");
+          }}
+        />
 
         <div className="work-content">
           {error && (
@@ -391,6 +398,13 @@ export default function Workspace() {
                   rows={3}
                 />
               </label>
+              <label>
+                Visibility
+                <select name="visibility" defaultValue="private">
+                  <option value="private">Private — only you can see it</option>
+                  <option value="public">Public — listed for everyone</option>
+                </select>
+              </label>
               <FormActions
                 busy={saving}
                 onCancel={() => setModal(null)}
@@ -496,14 +510,18 @@ type WorkspaceSidebarProps = {
   tab: Tab;
   userCount: number;
   eventCount: number;
+  accountName: string;
   onChangeTab: (tab: Tab) => void;
+  onSignOut: () => void;
 };
 
 function WorkspaceSidebar({
   tab,
   userCount,
   eventCount,
+  accountName,
   onChangeTab,
+  onSignOut,
 }: WorkspaceSidebarProps) {
   return (
     <aside className="sidebar">
@@ -517,7 +535,7 @@ function WorkspaceSidebar({
       <div className="workspace-picker">
         <span className="workspace-avatar">S</span>
         <span>
-          <b>Studio Gather</b>
+          <b>{accountName}</b>
           <small>Personal workspace</small>
         </span>
         <ChevronDown size={15} />
@@ -570,10 +588,10 @@ function WorkspaceSidebar({
         <div className="profile-row">
           <span className="profile-avatar">S</span>
           <span>
-            <b>Studio Gather</b>
-            <small>Workspace admin</small>
+            <b>{accountName}</b>
+            <small>Event creator</small>
           </span>
-          <Settings2 size={17} />
+          <button className="text-button" onClick={onSignOut}>Sign out</button>
         </div>
       </div>
     </aside>
@@ -583,9 +601,13 @@ function WorkspaceSidebar({
 function WorkspaceHeader({
   tab,
   apiStatus,
+  accountName,
+  onSignOut,
 }: {
   tab: Tab;
   apiStatus: ApiStatus;
+  accountName: string;
+  onSignOut: () => void;
 }) {
   const tabLabel = tab[0].toUpperCase() + tab.slice(1);
   const statusLabel = {
@@ -607,7 +629,9 @@ function WorkspaceHeader({
         <button className="icon-button" title="Help" aria-label="Help">
           <CircleHelp size={18} />
         </button>
-        <span className="profile-avatar small">S</span>
+        <button className="account-signout" onClick={onSignOut} aria-label={`Sign out ${accountName}`}>
+          Sign out
+        </button>
       </div>
     </header>
   );
