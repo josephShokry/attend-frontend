@@ -13,9 +13,13 @@ import {
   CircleHelp,
   Clock3,
   FileSpreadsheet,
+  ClipboardCheck,
+  Pencil,
   Plus,
   Search,
   Sparkles,
+  Trash2,
+  UserPlus,
   Users,
   X,
 } from "lucide-react";
@@ -1151,23 +1155,27 @@ function EventCard({
           {event.instances.length} {event.instances.length === 1 ? "date" : "dates"}
         </span>
         <div className="event-card-actions">
-          <button className="button button-outline" onClick={() => onEdit(event)}>
-            Edit
+          <button className="icon-action" title="Edit event" aria-label="Edit event" onClick={() => onEdit(event)}>
+            <Pencil size={17} />
           </button>
-          <button className="button button-outline" onClick={() => onDelete(event)}>
-            Delete
+          <button className="icon-action danger" title="Delete event" aria-label="Delete event" onClick={() => onDelete(event)}>
+            <Trash2 size={17} />
           </button>
           <button
-            className="button button-outline"
+            className="icon-action"
+            title="Add event date"
+            aria-label="Add event date"
             onClick={() => onAddDate(event)}
           >
-            <Plus size={15} /> Add date
+            <Plus size={18} />
           </button>
           <button
-            className="button button-outline"
+            className="icon-action"
+            title="Export attendance report"
+            aria-label="Export attendance report"
             onClick={() => onReport(event)}
           >
-            <FileSpreadsheet size={15} /> Report
+            <FileSpreadsheet size={17} />
           </button>
         </div>
       </div>
@@ -1193,11 +1201,11 @@ function EventCard({
                 <Check size={14} /> {instance.attendanceUserIds.length} attended
               </span>
               <div className="instance-actions">
-                <button onClick={() => onRegister(event, instance)}>
-                  Register
+                <button title="Register people" aria-label={`Register people for ${event.name}`} onClick={() => onRegister(event, instance)}>
+                  <UserPlus size={16} />
                 </button>
-                <button onClick={() => onTakeAttendance(event, instance)}>
-                  Attendance <ArrowRight size={14} />
+                <button title="Take attendance" aria-label={`Take attendance for ${event.name}`} onClick={() => onTakeAttendance(event, instance)}>
+                  <ClipboardCheck size={16} />
                 </button>
               </div>
             </div>
