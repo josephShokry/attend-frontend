@@ -1687,7 +1687,7 @@ a {
   .landing-nav nav {
     gap: 18px;
   }
-  .landing-nav nav>a:first-child {
+  .landing-nav nav>a[href="#how-it-works"] {
     display: none;
   }
   .landing-simple .simple-hero {
