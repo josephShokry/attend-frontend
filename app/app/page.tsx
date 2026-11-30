@@ -6,7 +6,17 @@ import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, CheckCheck, Chev
 import { EmptyState, FormActions, Modal, PeoplePicker } from "../../components/workspace-ui";
 import type { ApiStatus, Event, Tab, User } from "../../lib/types";
 
-const API = (process.env.NEXT_PUBLIC_ATTEND_API_URL || "http://localhost:3000/api").replace(/\/$/, "");
+function apiBase(value: string | undefined) {
+  const configured = (value || "http://localhost:3000/api").trim();
+  const withProtocol = /^[a-z][a-z\d+.-]*:\/\//i.test(configured)
+    ? configured
+    : `${configured.startsWith("localhost") ? "http" : "https"}://${configured}`;
+  const url = new URL(withProtocol);
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}${url.pathname.replace(/\/+$/, "").endsWith("/api") ? "" : "/api"}`;
+  return url.toString().replace(/\/$/, "");
+}
+
+const API = apiBase(process.env.NEXT_PUBLIC_ATTEND_API_URL);
 type Instance = { _id: string; date: string; registeredUserIds: string[]; attendanceUserIds: string[] };
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
