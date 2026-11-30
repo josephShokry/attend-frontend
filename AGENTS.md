@@ -31,6 +31,12 @@ Use these instructions for all UI work in this Next.js app.
 - Keep page components focused on state and composition; move reusable presentation into `components/`.
 - Use the shared design tokens and component classes in `app/globals.css`. Add or change tokens instead of introducing one-off colors.
 - Avoid giant JSX lines, duplicated markup, magic spacing values, and unnecessary visual elements.
+- Format TypeScript and TSX with two-space indentation, consistent double quotes, and semicolons.
+- Put JSX elements on separate lines with clear indentation. Split long prop lists and conditional render branches across multiple lines.
+- Keep functions and components focused; use descriptive names and extract complex conditions into named variables or helpers.
+- Organize CSS into readable blocks with one declaration per line, blank lines between related sections, and clearly separated media queries.
+- Preserve the formatting of nearby code when editing, and reformat any touched dense or hard-to-read block instead of adding more one-line code.
+- Remove unused imports, variables, and obsolete styles introduced by the change.
 - Use semantic HTML, visible focus states, accessible names, and keyboard-operable controls.
 - Keep empty, loading, error, and success states concise and visually consistent.
 
