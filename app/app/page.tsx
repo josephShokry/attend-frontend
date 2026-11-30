@@ -222,7 +222,7 @@ export default function Workspace() {
     const formData = new FormData(event.currentTarget);
     const name = String(formData.get("name") || "").trim();
     const details = String(formData.get("details") || "").trim();
-    const visibility = String(formData.get("visibility") || "private");
+    const visibility = String(formData.get("visibility") || "public");
 
     if (!name) return;
 
@@ -415,13 +415,10 @@ export default function Workspace() {
                   defaultValue={modal === "edit-event" ? activeEvent?.details : ""}
                 />
               </label>
-              <label>
-                Visibility
-                <select name="visibility" defaultValue={modal === "edit-event" ? activeEvent?.visibility || "private" : "private"}>
-                  <option value="private">Private — only you can see it</option>
-                  <option value="public">Public — listed for everyone</option>
-                </select>
-              </label>
+              <VisibilityToggle
+                key={modal === "edit-event" ? activeEvent?._id : "new-event"}
+                defaultPublic={modal === "edit-event" ? activeEvent?.visibility === "public" : true}
+              />
               <FormActions
                 busy={saving}
                 onCancel={() => setModal(null)}
@@ -500,6 +497,30 @@ export default function Workspace() {
           onClose={() => setReportEvent(null)}
         />
       )}
+    </div>
+  );
+}
+
+function VisibilityToggle({ defaultPublic }: { defaultPublic: boolean }) {
+  const [isPublic, setIsPublic] = useState(defaultPublic);
+
+  return (
+    <div className="visibility-control">
+      <button
+        className={`visibility-switch${isPublic ? " is-public" : ""}`}
+        type="button"
+        role="switch"
+        aria-checked={isPublic}
+        aria-label="Public event"
+        onClick={() => setIsPublic((current) => !current)}
+      >
+        <span />
+      </button>
+      <div>
+        <b>{isPublic ? "Public event" : "Private event"}</b>
+        <small>{isPublic ? "Anyone can find and register" : "Only you can see and manage it"}</small>
+      </div>
+      <input type="hidden" name="visibility" value={isPublic ? "public" : "private"} />
     </div>
   );
 }

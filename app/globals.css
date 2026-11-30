@@ -2690,6 +2690,66 @@ a {
   cursor: pointer;
 }
 
+.visibility-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+
+.visibility-control > div {
+  display: grid;
+  gap: 3px;
+}
+
+.visibility-control b {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.visibility-control small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.visibility-switch {
+  display: flex;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  flex: 0 0 42px;
+  padding: 3px;
+  border: 0;
+  border-radius: 20px;
+  background: #c5beb8;
+  transition: background 150ms ease;
+}
+
+.visibility-switch span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 150ms ease;
+}
+
+.visibility-switch.is-public {
+  background: var(--green);
+}
+
+.visibility-switch.is-public span {
+  transform: translateX(18px);
+}
+
+.visibility-switch:focus-visible {
+  outline: 2px solid var(--plum);
+  outline-offset: 3px;
+}
+
 @media (max-width: 520px) {
   .auth-page {
     padding-inline: 16px;
