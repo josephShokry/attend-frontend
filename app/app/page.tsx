@@ -12,6 +12,7 @@ import {
   ChevronDown,
   CircleHelp,
   Clock3,
+  FileSpreadsheet,
   Plus,
   Search,
   Settings2,
@@ -20,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { EmptyState, FormActions, Modal, PeoplePicker } from "../../components/workspace-ui";
+import { AttendanceReport } from "../../components/attendance-report";
 import type { ApiStatus, Event, Instance, Tab, User } from "../../lib/types";
 
 const API = getApiBase(process.env.NEXT_PUBLIC_ATTEND_API_URL);
@@ -91,6 +93,7 @@ export default function Workspace() {
   const [selectedInstance, setSelectedInstance] = useState("");
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reportEvent, setReportEvent] = useState<Event | null>(null);
 
   const refresh = useCallback(async (): Promise<boolean> => {
     setError("");
@@ -330,6 +333,7 @@ export default function Workspace() {
               onTakeAttendance={(event, instance) =>
                 openInstanceAction(event, instance, "attend")
               }
+              onReport={setReportEvent}
             />
           )}
 
@@ -456,6 +460,14 @@ export default function Workspace() {
               />
             )}
         </Modal>
+      )}
+
+      {reportEvent && (
+        <AttendanceReport
+          event={reportEvent}
+          users={users}
+          onClose={() => setReportEvent(null)}
+        />
       )}
     </div>
   );
@@ -968,6 +980,7 @@ type EventsPageProps = {
   onAddDate: (event: Event) => void;
   onRegister: (event: Event, instance: Instance) => void;
   onTakeAttendance: (event: Event, instance: Instance) => void;
+  onReport: (event: Event) => void;
 };
 
 function EventsPage({
@@ -978,6 +991,7 @@ function EventsPage({
   onAddDate,
   onRegister,
   onTakeAttendance,
+  onReport,
 }: EventsPageProps) {
   return (
     <>
@@ -1013,6 +1027,7 @@ function EventsPage({
               onAddDate={onAddDate}
               onRegister={onRegister}
               onTakeAttendance={onTakeAttendance}
+              onReport={onReport}
             />
           ))
         ) : (
@@ -1035,11 +1050,13 @@ function EventCard({
   onAddDate,
   onRegister,
   onTakeAttendance,
+  onReport,
 }: {
   event: Event;
   onAddDate: (event: Event) => void;
   onRegister: (event: Event, instance: Instance) => void;
   onTakeAttendance: (event: Event, instance: Instance) => void;
+  onReport: (event: Event) => void;
 }) {
   const instances = [...event.instances].sort(
     (a, b) => +new Date(a.date) - +new Date(b.date),
@@ -1051,19 +1068,27 @@ function EventCard({
         <span className="event-card-icon">
           <CalendarDays size={20} />
         </span>
-        <div>
+        <div className="event-title">
           <h2>{event.name}</h2>
           <p>{event.details || "A moment to look forward to"}</p>
         </div>
         <span className="instance-count">
           {event.instances.length} {event.instances.length === 1 ? "date" : "dates"}
         </span>
-        <button
-          className="button button-outline"
-          onClick={() => onAddDate(event)}
-        >
-          <Plus size={15} /> Add date
-        </button>
+        <div className="event-card-actions">
+          <button
+            className="button button-outline"
+            onClick={() => onAddDate(event)}
+          >
+            <Plus size={15} /> Add date
+          </button>
+          <button
+            className="button button-outline"
+            onClick={() => onReport(event)}
+          >
+            <FileSpreadsheet size={15} /> Report
+          </button>
+        </div>
       </div>
 
       {instances.length > 0 ? (
