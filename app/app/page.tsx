@@ -43,7 +43,7 @@ export default function Workspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [modal, setModal] = useState<
-    "user" | "event" | "instance" | "register" | "attend" | null
+    "user" | "event" | "edit-event" | "instance" | "register" | "attend" | null
   >(null);
   const [selectedEvent, setSelectedEvent] = useState("");
   const [selectedInstance, setSelectedInstance] = useState("");
@@ -191,6 +191,19 @@ export default function Workspace() {
     chooseAction(event, action, instance);
   }
 
+  function editEvent(event: Event) {
+    setSelectedEvent(event._id);
+    setModal("edit-event");
+  }
+
+  function deleteEvent(event: Event) {
+    if (!window.confirm(`Delete “${event.name}” and its attendance records?`)) return;
+    void save(
+      () => request(`/events/${event._id}`, { method: "DELETE" }),
+      `${event.name} deleted`,
+    );
+  }
+
   function handleAddUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -213,13 +226,13 @@ export default function Workspace() {
 
     if (!name) return;
 
+    const eventId = modal === "edit-event" ? selectedEvent : null;
     void save(
-      () =>
-        request("/events", {
-          method: "POST",
-          body: JSON.stringify({ name, details, visibility }),
-        }),
-      `${name} is on the calendar`,
+      () => request(eventId ? `/events/${eventId}` : "/events", {
+        method: eventId ? "PUT" : "POST",
+        body: JSON.stringify({ name, details, visibility }),
+      }),
+      eventId ? `${name} updated` : `${name} is on the calendar`,
     );
   }
 
@@ -341,6 +354,8 @@ export default function Workspace() {
                 openInstanceAction(event, instance, "attend")
               }
               onReport={setReportEvent}
+              onEdit={editEvent}
+              onDelete={deleteEvent}
             />
           )}
 
@@ -378,7 +393,7 @@ export default function Workspace() {
             </form>
           )}
 
-          {modal === "event" && (
+          {(modal === "event" || modal === "edit-event") && (
             <form onSubmit={handleCreateEvent}>
               <label>
                 Give it a name
@@ -388,6 +403,7 @@ export default function Workspace() {
                   placeholder="e.g. Sunday supper"
                   required
                   maxLength={200}
+                  defaultValue={modal === "edit-event" ? activeEvent?.name : ""}
                 />
               </label>
               <label>
@@ -396,11 +412,12 @@ export default function Workspace() {
                   name="details"
                   placeholder="What are you gathering for?"
                   rows={3}
+                  defaultValue={modal === "edit-event" ? activeEvent?.details : ""}
                 />
               </label>
               <label>
                 Visibility
-                <select name="visibility" defaultValue="private">
+                <select name="visibility" defaultValue={modal === "edit-event" ? activeEvent?.visibility || "private" : "private"}>
                   <option value="private">Private — only you can see it</option>
                   <option value="public">Public — listed for everyone</option>
                 </select>
@@ -408,7 +425,7 @@ export default function Workspace() {
               <FormActions
                 busy={saving}
                 onCancel={() => setModal(null)}
-                label="Create event"
+                label={modal === "edit-event" ? "Save changes" : "Create event"}
               />
             </form>
           )}
@@ -488,13 +505,15 @@ export default function Workspace() {
 }
 
 function getModalTitle(
-  modal: "user" | "event" | "instance" | "register" | "attend" | null,
+  modal: "user" | "event" | "edit-event" | "instance" | "register" | "attend" | null,
 ) {
   switch (modal) {
     case "user":
       return "Add someone to your circle";
     case "event":
       return "Create an event";
+    case "edit-event":
+      return "Edit event";
     case "instance":
       return "Add a date";
     case "register":
@@ -1005,6 +1024,8 @@ type EventsPageProps = {
   onRegister: (event: Event, instance: Instance) => void;
   onTakeAttendance: (event: Event, instance: Instance) => void;
   onReport: (event: Event) => void;
+  onEdit: (event: Event) => void;
+  onDelete: (event: Event) => void;
 };
 
 function EventsPage({
@@ -1016,6 +1037,8 @@ function EventsPage({
   onRegister,
   onTakeAttendance,
   onReport,
+  onEdit,
+  onDelete,
 }: EventsPageProps) {
   return (
     <>
@@ -1052,6 +1075,8 @@ function EventsPage({
               onRegister={onRegister}
               onTakeAttendance={onTakeAttendance}
               onReport={onReport}
+              onEdit={onEdit}
+              onDelete={onDelete}
             />
           ))
         ) : (
@@ -1075,12 +1100,16 @@ function EventCard({
   onRegister,
   onTakeAttendance,
   onReport,
+  onEdit,
+  onDelete,
 }: {
   event: Event;
   onAddDate: (event: Event) => void;
   onRegister: (event: Event, instance: Instance) => void;
   onTakeAttendance: (event: Event, instance: Instance) => void;
   onReport: (event: Event) => void;
+  onEdit: (event: Event) => void;
+  onDelete: (event: Event) => void;
 }) {
   const instances = [...event.instances].sort(
     (a, b) => +new Date(a.date) - +new Date(b.date),
@@ -1095,11 +1124,18 @@ function EventCard({
         <div className="event-title">
           <h2>{event.name}</h2>
           <p>{event.details || "A moment to look forward to"}</p>
+          <span className="event-visibility">{event.visibility || "private"}</span>
         </div>
         <span className="instance-count">
           {event.instances.length} {event.instances.length === 1 ? "date" : "dates"}
         </span>
         <div className="event-card-actions">
+          <button className="button button-outline" onClick={() => onEdit(event)}>
+            Edit
+          </button>
+          <button className="button button-outline" onClick={() => onDelete(event)}>
+            Delete
+          </button>
           <button
             className="button button-outline"
             onClick={() => onAddDate(event)}
