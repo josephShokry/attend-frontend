@@ -630,6 +630,15 @@ a {
   border-radius: 12px;
   background: var(--white);
 }
+.public-event-image {
+  display: block;
+  width: calc(100% + 36px);
+  max-height: 190px;
+  aspect-ratio: 16 / 9;
+  margin: -18px -18px 15px;
+  border-radius: 12px 12px 0 0;
+  object-fit: cover;
+}
 .public-event-card-heading {
   display: flex;
   align-items: center;
@@ -1335,6 +1344,13 @@ a {
   color: #79658d;
   display: grid;
   place-items: center;
+}
+.event-card-image {
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  border-radius: 10px;
+  object-fit: cover;
 }
 .event-card-top>div {
   flex: 1;
@@ -2499,6 +2515,14 @@ a {
   min-width: 0;
 }
 
+.event-image-preview {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
 .event-card-actions {
   display: flex;
   align-items: center;
@@ -2800,6 +2824,12 @@ a {
 }
 
 @media (max-width: 760px) {
+  .event-card-image {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+
   .event-card-top .event-card-actions {
     margin-left: auto;
     gap: 6px;

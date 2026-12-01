@@ -100,6 +100,9 @@ export function PublicEvents() {
         <div className="public-event-grid">
           {events.map((event) => (
             <article className="public-event-card" key={event._id}>
+              {event.imageUrl && (
+                <img className="public-event-image" src={event.imageUrl} alt={`${event.name} event`} loading="lazy" />
+              )}
               <div className="public-event-card-heading">
                 <span className="public-event-icon"><CalendarDays size={18} /></span>
                 <h3>{event.name}</h3>

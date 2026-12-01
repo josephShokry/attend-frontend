@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { upload } from "@vercel/blob/client";
 import {
   ArrowLeft,
   ArrowRight,
@@ -227,15 +228,35 @@ export default function Workspace() {
     const name = String(formData.get("name") || "").trim();
     const details = String(formData.get("details") || "").trim();
     const visibility = String(formData.get("visibility") || "public");
+    const imageFile = formData.get("imageFile");
 
     if (!name) return;
 
     const eventId = modal === "edit-event" ? selectedEvent : null;
     void save(
-      () => request(eventId ? `/events/${eventId}` : "/events", {
-        method: eventId ? "PUT" : "POST",
-        body: JSON.stringify({ name, details, visibility }),
-      }),
+      async () => {
+        let imageUrl = activeEvent?.imageUrl;
+        if (imageFile instanceof File && imageFile.size > 0) {
+          if (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
+            throw new Error("Choose a JPG, PNG, or WebP image.");
+          }
+          if (imageFile.size > 5 * 1024 * 1024) {
+            throw new Error("Event images must be 5 MB or smaller.");
+          }
+          const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+          const blob = await upload(`event-images/${Date.now()}-${safeName}`, imageFile, {
+            access: "public",
+            handleUploadUrl: "/api/event-image/upload",
+            clientPayload: JSON.stringify({ token: getToken() }),
+          });
+          imageUrl = blob.url;
+        }
+
+        return request(eventId ? `/events/${eventId}` : "/events", {
+          method: eventId ? "PUT" : "POST",
+          body: JSON.stringify({ name, details, visibility, imageUrl }),
+        });
+      },
       eventId ? `${name} updated` : `${name} is on the calendar`,
     );
   }
@@ -419,6 +440,13 @@ export default function Workspace() {
                   defaultValue={modal === "edit-event" ? activeEvent?.details : ""}
                 />
               </label>
+              <label>
+                Event image (optional)
+                <input type="file" name="imageFile" accept="image/jpeg,image/png,image/webp" />
+              </label>
+              {modal === "edit-event" && activeEvent?.imageUrl && (
+                <img className="event-image-preview" src={activeEvent.imageUrl} alt={`${activeEvent.name} event`} />
+              )}
               <VisibilityToggle
                 key={modal === "edit-event" ? activeEvent?._id : "new-event"}
                 defaultPublic={modal === "edit-event" ? activeEvent?.visibility === "public" : true}
@@ -1143,9 +1171,13 @@ function EventCard({
   return (
     <article className="panel event-card">
       <div className="event-card-top">
-        <span className="event-card-icon">
-          <CalendarDays size={20} />
-        </span>
+        {event.imageUrl ? (
+          <img className="event-card-image" src={event.imageUrl} alt="" />
+        ) : (
+          <span className="event-card-icon">
+            <CalendarDays size={20} />
+          </span>
+        )}
         <div className="event-title">
           <h2>{event.name}</h2>
           <p>{event.details || "A moment to look forward to"}</p>

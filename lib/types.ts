@@ -20,6 +20,7 @@ export type Event = {
   instances: Instance[];
   visibility?: "public" | "private";
   creatorId?: string;
+  imageUrl?: string;
 };
 
 export type PublicEvent = {
@@ -27,6 +28,7 @@ export type PublicEvent = {
   name: string;
   details: string;
   visibility: "public";
+  imageUrl?: string;
   instances: Array<{ _id: string; date: string; registeredCount: number }>;
 };
 
